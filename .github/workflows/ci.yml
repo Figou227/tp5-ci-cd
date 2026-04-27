@@ -1,0 +1,44 @@
+# Nom du workflow (affiché dans l'onglet Actions)
+name: CI/CD Pipeline
+
+# Événements qui déclenchent le workflow
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  tests:
+    name: Lancer les tests
+    runs-on: ubuntu-latest
+    
+    strategy:
+      # Exécuter les tests sur 2 versions de Node.js en parallèle
+      matrix:
+        node-version: [18.x, 20.x]
+    
+    steps:
+      # Récupérer le code du dépôt
+      - name: Récupérer le code
+        uses: actions/checkout@v3
+      
+      # Installer la version Node.js spécifiée
+      - name: Installer Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v3
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'  # Cache les dépendances npm pour accélérer
+      
+      # Installer les dépendances npm
+      - name: Installer les dépendances
+        run: npm ci  # npm ci est plus strict que npm install
+      
+      # Lancer les tests avec couverture
+      - name: Lancer les tests
+        run: npm run test:coverage
+      
+      # Afficher un résumé
+      - name: Afficher le résumé des tests
+        if: always()  # Exécuter même si les tests échouent
+        run: npm test -- --verbose
